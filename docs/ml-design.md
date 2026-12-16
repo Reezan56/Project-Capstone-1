@@ -19,3 +19,28 @@ When the API starts, `MovieRecommender.load()` reads both files and builds:
 
 `status` holds a human-readable message (rows loaded, or the reason loading failed) and is shown by
 `GET /api/health` and in the UI sidebar.
+
+## Recommendation methods
+
+**Content-based (`_content_scores`).** The user's profile is the rating-weighted average of the genre vectors of
+the movies they rated 4 or higher. Every movie is scored by the cosine similarity between that profile and its genre vector.
+
+**Collaborative (`_collab_scores`).** Item-based neighbourhood method. For each movie the user rated, the 30 most similar
+movies (by `item_similarity`) are candidates. A candidate's score is the similarity-weighted average of the user's ratings
+of the movies it is neighbour to.
+
+**Hybrid (`recommend`).** Both score sets are min-max normalised (`_normalize`) and combined:
+
+`H(u,m) = alpha * C(u,m) + beta * K(u,m)`, with `alpha, beta >= 0` and `alpha + beta = 1` (default 0.5 / 0.5).
+The API rejects other weights with HTTP 422.
+
+**Fallbacks.** With no ratings from the user, movies are ranked by their mean MovieLens rating (cold start). In the collaborative and hybrid models, a movie
+with no neighbour evidence gets a small popularity-based score instead of 0.
+Movies the user already rated are never recommended. `k` is limited to 1-100.
+
+## Notes
+
+- App accounts are separate from MovieLens users, so recommendations use only the ratings a user submits in the app.
+- `sklearn.neighbors.NearestNeighbors` is imported in `recommender.py` but the neighbour search is done directly on
+  the cosine similarity matrix with `numpy.argsort`.
+- Unit tests for the score normalisation are in `backend/tests/test_recommender.py` (run `pytest` from `backend/`).
