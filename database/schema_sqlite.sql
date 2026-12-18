@@ -39,3 +39,15 @@ CREATE TABLE ratings (
     FOREIGN KEY(user_id) REFERENCES app_users (user_id),
     FOREIGN KEY(movie_id) REFERENCES movies (movie_id)
 );
+
+CREATE TABLE recommendation_logs (
+    log_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    movie_id INTEGER NOT NULL,
+    model VARCHAR(30) NOT NULL,
+    score FLOAT NOT NULL,
+    generated_at DATETIME DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (log_id),
+    FOREIGN KEY(user_id) REFERENCES app_users (user_id),
+    FOREIGN KEY(movie_id) REFERENCES movies (movie_id)
+);

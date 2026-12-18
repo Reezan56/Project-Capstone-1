@@ -33,3 +33,13 @@ class Rating(Base):
     user = relationship("User", back_populates="ratings")
     movie = relationship("Movie", back_populates="ratings")
     __table_args__ = (UniqueConstraint("user_id", "movie_id", name="uq_user_movie_rating"),)
+
+
+class RecommendationLog(Base):
+    __tablename__ = "recommendation_logs"
+    log_id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("app_users.user_id"), nullable=False)
+    movie_id = Column(Integer, ForeignKey("movies.movie_id"), nullable=False)
+    model = Column(String(30), nullable=False)
+    score = Column(Float, nullable=False)
+    generated_at = Column(DateTime(timezone=True), server_default=func.now())
