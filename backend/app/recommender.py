@@ -131,3 +131,23 @@ class MovieRecommender:
                            "genres": row["genres"], "score": float(score), "reason": reason})
         output.sort(key=lambda x: x["score"], reverse=True)
         return output[:max(1, min(int(k), 100))]
+
+    def evaluation(self):
+        if self.ratings.empty:
+            return {"status": self.status, "metrics": {}}
+        # Reproducible random holdout; compare a global-mean baseline to user and item means.
+        from sklearn.model_selection import train_test_split
+        from sklearn.metrics import mean_absolute_error, mean_squared_error
+        train, test = train_test_split(self.ratings, test_size=0.2, random_state=42)
+        global_mean = float(train.rating.mean())
+        user_mean = train.groupby("user_id").rating.mean().to_dict()
+        item_mean = train.groupby("movie_id").rating.mean().to_dict()
+        predictions = [0.5 * user_mean.get(int(r.user_id), global_mean) +
+                       0.5 * item_mean.get(int(r.movie_id), global_mean) for r in test.itertuples()]
+        actual = test.rating.to_numpy()
+        pred = np.clip(np.asarray(predictions), 1, 5)
+        return {"status": self.status, "split": "80/20 random holdout, seed=42",
+                "metrics": {"MAE": round(float(mean_absolute_error(actual, pred)), 4),
+                            "RMSE": round(float(np.sqrt(mean_squared_error(actual, pred))), 4),
+                            "test_ratings": int(len(test))},
+                "note": "This endpoint reports a simple rating baseline, not a claimed hybrid-model result. Implement full per-user top-K ranking evaluation before academic submission."}
