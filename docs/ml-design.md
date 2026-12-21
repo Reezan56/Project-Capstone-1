@@ -44,3 +44,15 @@ Movies the user already rated are never recommended. `k` is limited to 1-100.
 - `sklearn.neighbors.NearestNeighbors` is imported in `recommender.py` but the neighbour search is done directly on
   the cosine similarity matrix with `numpy.argsort`.
 - Unit tests for the score normalisation are in `backend/tests/test_recommender.py` (run `pytest` from `backend/`).
+
+## Evaluation (`evaluation`, served by `GET /api/evaluation`)
+
+- Split: reproducible random 80/20 holdout of `u.data` (`random_state=42`).
+- Model evaluated: a rating-prediction baseline, `0.5 * user mean + 0.5 * item mean`, clipped to 1-5, with the global
+  training mean used for unseen users or movies.
+- Metrics: MAE, RMSE and the number of test ratings.
+
+The endpoint does **not** evaluate the content, collaborative or hybrid recommenders and does not compute
+Precision@K, Recall@K or NDCG@K, so no claim that the hybrid method beats a baseline can be made from it yet.
+For the report, a ranking evaluation of all three recommenders on a fixed split (for example the provided
+`u1.base`/`u1.test` ... `u5.base`/`u5.test` folds) would still need to be implemented.
